@@ -1,6 +1,6 @@
 task:updateAll_fileHeaders
 /callerProjectId=RSG2
-/srcRoot="./../../plg_remoteMarkdown"
+/srcRoot="./../../plg_remoteMarkdown/src"
 /includeExt="php ts"
 
 // --- Force standard value -------------------
@@ -21,7 +21,7 @@ task:updateAll_fileHeaders
    // /isForceSinceCopyrightDateToToday=true
    // /isForceLicense=true
 /isForceAuthor=true
-/isForcePostCopyrightAuthor=true *
+/isForcePostCopyrightAuthor=true
 // /isForceLink=true ?
 
 // --- Value to be used on force ------
