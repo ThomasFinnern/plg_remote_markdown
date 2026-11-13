@@ -56,8 +56,6 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
          *
          */
 
-        // ToDo: try
-
         // The line below restricts the functionality to the site (ie not on api)
         // You may not want this, so you need to consider this in your own plugins
         if (!$this->getApplication()->isClient('site')) {
@@ -128,6 +126,10 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
                         //Test output: $html = $parseDown->text('**Hello _Parsedown_**');
                         $html = $parseDown->text($mdText);
+
+		                // Rewrite relative image/link URLs so they resolve against the
+		                // location of the remote markdown file instead of the Joomla page.
+		                $html = $this->makeUrlsAbsolute($html, $urlSanitize);
                     } else {
                         $html = '';
                     }
@@ -243,6 +245,111 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
         }
 
         return $userParams;
+    }
+
+    /**
+     * Rewrites relative "src" (img) and "href" (a) attributes in the given HTML
+     * fragment into absolute URLs, resolved against $baseUrl (the URL of the
+     * remote markdown file). Absolute URLs, protocol-relative URLs ("//..."),
+     * data: URIs, mailto: links and pure #fragment links are left untouched.
+     *
+     * @param string $html
+     * @param string $baseUrl
+     * @return string
+     */
+    private function makeUrlsAbsolute(string $html, string $baseUrl): string
+    {
+        if (empty($html)) {
+            return $html;
+        }
+
+        $doc = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        // Wrap in a div and force UTF-8 so DOMDocument doesn't mangle special
+        // characters or try to guess an encoding.
+        $doc->loadHTML('<?xml encoding="utf-8" ?><div>' . $html . '</div>');
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $wrapper = $doc->getElementsByTagName('div')->item(0);
+
+        if ($wrapper === null) {
+            return $html;
+        }
+
+        $xpath = new \DOMXPath($doc);
+
+        foreach ($xpath->query('.//img[@src]', $wrapper) as $img) {
+            $img->setAttribute('src', $this->resolveUrl($baseUrl, $img->getAttribute('src')));
+        }
+
+        foreach ($xpath->query('.//a[@href]', $wrapper) as $a) {
+            $href = $a->getAttribute('href');
+            if ($href === '' || $href[0] === '#') {
+                continue; // in-page anchor, leave as-is
+            }
+            $a->setAttribute('href', $this->resolveUrl($baseUrl, $href));
+        }
+
+        $result = '';
+        foreach ($wrapper->childNodes as $child) {
+            $result .= $doc->saveHTML($child);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Resolves a (possibly relative) URL against a base URL, RFC3986-style.
+     *
+     * @param string $base Absolute URL of the remote markdown file
+     * @param string $rel  URL found in the markdown/HTML; may be relative
+     * @return string Absolute URL
+     */
+    private function resolveUrl(string $base, string $rel): string
+    {
+        // Already absolute, protocol-relative, data: or mailto: -> leave untouched
+        if ($rel === '' || preg_match('#^([a-z][a-z0-9+.\-]*:)?//#i', $rel) === 1
+            || str_starts_with($rel, 'data:') || str_starts_with($rel, 'mailto:'))
+        {
+            return $rel;
+        }
+
+        $baseParts = parse_url($base);
+
+        if ($baseParts === false || empty($baseParts['scheme']) || empty($baseParts['host'])) {
+            return $rel; // cannot determine a base, leave as-is
+        }
+
+        $scheme = $baseParts['scheme'];
+        $host   = $baseParts['host'];
+        $port   = isset($baseParts['port']) ? ':' . $baseParts['port'] : '';
+        $basePath = $baseParts['path'] ?? '/';
+
+        if ($rel[0] === '/') {
+            // root-relative: relative to the host of the markdown file
+            $path = $rel;
+        } else {
+            // relative to the directory the markdown file lives in
+            $baseDir = substr($basePath, 0, strrpos($basePath, '/') + 1);
+            $path = $baseDir . $rel;
+        }
+
+        // Normalise "." and ".." segments
+        $segments = explode('/', $path);
+        $resolved = [];
+        foreach ($segments as $segment) {
+            if ($segment === '.' || $segment === '') {
+                continue;
+            }
+            if ($segment === '..') {
+                array_pop($resolved);
+                continue;
+            }
+            $resolved[] = $segment;
+        }
+
+        return $scheme . '://' . $host . $port . '/' . implode('/', $resolved);
     }
 
 }

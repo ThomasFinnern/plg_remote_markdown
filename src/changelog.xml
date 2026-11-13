@@ -11,6 +11,18 @@
 	<changelog>
 		<element>plg_content_remotemarkdown</element>
 		<type>plugin</type>
+		<version>0.2.1</version>
+		<date>2026-11-16</date>
+		<addition>
+		???
+			<item>enabled relative urls</item>
+			<item></item>
+			<item></item>
+		</addition>
+	</changelog>
+	<changelog>
+		<element>plg_content_remotemarkdown</element>
+		<type>plugin</type>
 		<version>0.2.0.0</version>
 		<date>2025-03-25</date>
 		<fix>
