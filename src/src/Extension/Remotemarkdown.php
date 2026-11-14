@@ -104,14 +104,13 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
                     [$fileUrl, $userParams] = $this->extractUrlAndParameter($userData);
 
                     // Remove all illegal characters from a url
-                    $urlSanitize = filter_var($fileUrl, FILTER_SANITIZE_URL);
-
+                    $urlSanitized = filter_var($fileUrl, FILTER_SANITIZE_URL);
 
                     //--- Remote file  --------------------------------------------
 
                     // Validate url
-                    if (filter_var($urlSanitize, FILTER_VALIDATE_URL)) {
-                        $mdText = file_get_contents($urlSanitize);
+                    if (filter_var($urlSanitized, FILTER_VALIDATE_URL)) {
+                        $mdText = file_get_contents($urlSanitized);
                     } else {
                         $mdText = '';
                     }
@@ -121,15 +120,15 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
                     if (!empty ($mdText)) {
                         // ? prepared $userParams ?
 
+                        // exchange relative links in md file to absolute links starting with
+                        $mdAbsoluteLinks = $this->forceAbsoluteLinks ($mdText, $urlSanitized);
+
                         // ToDo: test $parseDown = new parsedown(true);
                         $parseDown = new parsedown();
 
                         //Test output: $html = $parseDown->text('**Hello _Parsedown_**');
-                        $html = $parseDown->text($mdText);
+                        $html = $parseDown->text($mdAbsoluteLinks);
 
-		                // Rewrite relative image/link URLs so they resolve against the
-		                // location of the remote markdown file instead of the Joomla page.
-		                $html = $this->makeUrlsAbsolute($html, $urlSanitize);
                     } else {
                         $html = '';
                     }
@@ -138,7 +137,7 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
                     if (empty ($html)) {
                         $html = '{start of remotemarkdown found but file: "' . $fileUrl . '" or data not found. '
-                            . '\n Sanitized URL: "' . $urlSanitize . '" }';
+                            . '\n Sanitized URL: "' . $urlSanitized . '" }';
                     }
 //					else
 //					{
@@ -247,109 +246,157 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
         return $userParams;
     }
 
+/**
+ * Exchange relative links in a md file to absolute links
+ * The relative links refer to the specified baseUrl.
+ * Dot segments (./ and ../) are normalized, fenced code blocks stay unchanged.
+ *
+ * @param string $mdText a markdown article with absolute or relative links
+ * @param string $baseUrl the start of relative links in md text
+ * @return string
+ */
+private function forceAbsoluteLinks(string $mdText, string $baseUrl): string
+{
+    // save for no changes
+    $mdAbsoluteLinks = $mdText;
+
+    if ( ! empty($mdText) && ! empty($baseUrl)) {
+
+        $baseUrl = rtrim($baseUrl, '/') . '/';
+
+        // scheme + host (+ port) for root-relative links like "/docs/a.md"
+        $parts  = parse_url($baseUrl);
+        $origin = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '')
+                . (isset($parts['port']) ? ':' . $parts['port'] : '');
+
+        $mdAbsoluteLinks = $this->convertOutsideCodeFences($mdText, $baseUrl, $origin);
+    }
+
+    return $mdAbsoluteLinks;
+}
+
     /**
-     * Rewrites relative "src" (img) and "href" (a) attributes in the given HTML
-     * fragment into absolute URLs, resolved against $baseUrl (the URL of the
-     * remote markdown file). Absolute URLs, protocol-relative URLs ("//..."),
-     * data: URIs, mailto: links and pure #fragment links are left untouched.
+     * Converts all links of a markdown text, except those inside fenced code blocks
      *
-     * @param string $html
-     * @param string $baseUrl
+     * @param string $mdText markdown text
+     * @param string $baseUrl base url with trailing slash
+     * @param string $origin scheme + host (+ port) of the base url
      * @return string
      */
-    private function makeUrlsAbsolute(string $html, string $baseUrl): string
+    private function convertOutsideCodeFences(string $mdText, string $baseUrl, string $origin): string
     {
-        if (empty($html)) {
-            return $html;
-        }
+        $lines    = preg_split('~(?<=\n)~', $mdText, -1, PREG_SPLIT_NO_EMPTY);
+        $result   = '';
+        $buffer   = '';   // text outside code fences, waiting for conversion
+        $fenceEnd = null; // regex of the closing fence while inside a code block
 
-        $doc = new \DOMDocument();
-        $previous = libxml_use_internal_errors(true);
-        // Wrap in a div and force UTF-8 so DOMDocument doesn't mangle special
-        // characters or try to guess an encoding.
-        $doc->loadHTML('<?xml encoding="utf-8" ?><div>' . $html . '</div>');
-        libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-
-        $wrapper = $doc->getElementsByTagName('div')->item(0);
-
-        if ($wrapper === null) {
-            return $html;
-        }
-
-        $xpath = new \DOMXPath($doc);
-
-        foreach ($xpath->query('.//img[@src]', $wrapper) as $img) {
-            $img->setAttribute('src', $this->resolveUrl($baseUrl, $img->getAttribute('src')));
-        }
-
-        foreach ($xpath->query('.//a[@href]', $wrapper) as $a) {
-            $href = $a->getAttribute('href');
-            if ($href === '' || $href[0] === '#') {
-                continue; // in-page anchor, leave as-is
+        foreach ($lines as $line) {
+            if ($fenceEnd === null) {
+                if (preg_match('~^ {0,3}(`{3,}|~{3,})~', $line, $m)) {
+                    // opening fence: flush the text before it
+                    $result  .= $this->convertLinksInText($buffer, $baseUrl, $origin);
+                    $buffer   = '';
+                    $result  .= $line;
+                    $fenceEnd = '~^ {0,3}' . preg_quote($m[1][0], '~')
+                        . '{' . strlen($m[1]) . ',}[ \t]*\r?\n?$~';
+                } else {
+                    $buffer .= $line;
+                }
+            } else {
+                // inside code block: copy unchanged
+                $result .= $line;
+                if (preg_match($fenceEnd, $line)) {
+                    $fenceEnd = null;
+                }
             }
-            $a->setAttribute('href', $this->resolveUrl($baseUrl, $href));
         }
 
-        $result = '';
-        foreach ($wrapper->childNodes as $child) {
-            $result .= $doc->saveHTML($child);
-        }
-
-        return $result;
+        return $result . $this->convertLinksInText($buffer, $baseUrl, $origin);
     }
 
     /**
-     * Resolves a (possibly relative) URL against a base URL, RFC3986-style.
+     * Converts all links in a piece of markdown that contains no fenced code
      *
-     * @param string $base Absolute URL of the remote markdown file
-     * @param string $rel  URL found in the markdown/HTML; may be relative
-     * @return string Absolute URL
+     * @param string $text markdown text without code fences
+     * @param string $baseUrl base url with trailing slash
+     * @param string $origin scheme + host (+ port) of the base url
+     * @return string
      */
-    private function resolveUrl(string $base, string $rel): string
+    private function convertLinksInText(string $text, string $baseUrl, string $origin): string
     {
-        // Already absolute, protocol-relative, data: or mailto: -> leave untouched
-        if ($rel === '' || preg_match('#^([a-z][a-z0-9+.\-]*:)?//#i', $rel) === 1
-            || str_starts_with($rel, 'data:') || str_starts_with($rel, 'mailto:'))
-        {
-            return $rel;
+        // inline links and images: [text](url "title") / ![alt](url)
+        $text = preg_replace_callback(
+            '~(\]\(\s*)(<[^>\s]+>|[^)\s]+)~',
+            fn(array $m) => $m[1] . $this->resolveUrl($m[2], $baseUrl, $origin),
+            $text
+        );
+
+        // reference definitions: [id]: url "title"
+        return preg_replace_callback(
+            '~^(\s{0,3}\[[^\]]+\]:\s*)(<[^>\s]+>|\S+)~m',
+            fn(array $m) => $m[1] . $this->resolveUrl($m[2], $baseUrl, $origin),
+            $text
+        );
+    }
+
+    /**
+     * Converts a single url, leaves absolute urls, anchors etc. untouched
+     *
+     * @param string $url url as found in the markdown, optionally wrapped in <>
+     * @param string $baseUrl base url with trailing slash
+     * @param string $origin scheme + host (+ port) of the base url
+     * @return string
+     */
+    private function resolveUrl(string $url, string $baseUrl, string $origin): string
+    {
+        $wrapped = false;
+        if (strlen($url) > 1 && $url[0] === '<' && substr($url, -1) === '>') {
+            $url     = substr($url, 1, -1);
+            $wrapped = true;
         }
 
-        $baseParts = parse_url($base);
-
-        if ($baseParts === false || empty($baseParts['scheme']) || empty($baseParts['host'])) {
-            return $rel; // cannot determine a base, leave as-is
+        if ($url !== '' && $url[0] !== '#'
+            // has scheme (http:, mailto:, tel:, data: ...) or is protocol-relative (//host)
+            && ! preg_match('~^([a-z][a-z0-9+.\-]*:|//)~i', $url)
+        ) {
+            $url = $this->normalizeUrl(($url[0] === '/' ? $origin : $baseUrl) . $url);
         }
 
-        $scheme = $baseParts['scheme'];
-        $host   = $baseParts['host'];
-        $port   = isset($baseParts['port']) ? ':' . $baseParts['port'] : '';
-        $basePath = $baseParts['path'] ?? '/';
+        return $wrapped ? '<' . $url . '>' : $url;
+    }
 
-        if ($rel[0] === '/') {
-            // root-relative: relative to the host of the markdown file
-            $path = $rel;
-        } else {
-            // relative to the directory the markdown file lives in
-            $baseDir = substr($basePath, 0, strrpos($basePath, '/') + 1);
-            $path = $baseDir . $rel;
+    /**
+     * Removes "." and ".." segments from the path of an absolute url
+     *
+     * @param string $url absolute url
+     * @return string
+     */
+    private function normalizeUrl(string $url): string
+    {
+        if ( ! preg_match('~^([a-z][a-z0-9+.\-]*://[^/?#]*)([^?#]*)(.*)$~is', $url, $m)) {
+            return $url;
         }
+        [, $prefix, $path, $suffix] = $m;
 
-        // Normalise "." and ".." segments
-        $segments = explode('/', $path);
-        $resolved = [];
+        $segments = explode('/', ltrim($path, '/'));
+        $out      = [];
         foreach ($segments as $segment) {
-            if ($segment === '.' || $segment === '') {
+            if ($segment === '' || $segment === '.') {
                 continue;
             }
             if ($segment === '..') {
-                array_pop($resolved);
+                array_pop($out); // never goes above the root
                 continue;
             }
-            $resolved[] = $segment;
+            $out[] = $segment;
         }
 
-        return $scheme . '://' . $host . $port . '/' . implode('/', $resolved);
+        $trailingSlash = $path !== '' && (substr($path, -1) === '/'
+                || in_array(end($segments), ['.', '..'], true));
+
+        $newPath = '/' . implode('/', $out) . ($trailingSlash && $out ? '/' : '');
+
+        return $prefix . $newPath . $suffix;
     }
 
 }
