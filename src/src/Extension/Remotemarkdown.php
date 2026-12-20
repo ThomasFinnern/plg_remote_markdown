@@ -10,10 +10,14 @@
 
 namespace Finnern\Plugin\Content\RemoteMarkdown\Extension;
 
-use Finnern\Plugin\Content\RemoteMarkdown\Parsedown\Parsedown;
+use Finnern\Plugin\Content\RemoteMarkdown\Helper\ConverterFactory;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Uri\Uri;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
+use Joomla\Registry\Registry;
+use League\CommonMark\Exception\CommonMarkException;
+use League\Config\Exception\ConfigurationExceptionInterface;
 
 // no direct access
 defined('_JEXEC') or die;
@@ -129,11 +133,7 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
                         // exchange relative links in md file to absolute links starting with
                         $mdAbsoluteLinks = mdLinks_rel2abs::relativeLinks2absolute($mdText, $urlSanitized);
 
-                        // ToDo: test $parseDown = new parsedown(true);
-                        $parseDown = new parsedown();
-
-                        //Test output: $html = $parseDown->text('**Hello _Parsedown_**');
-                        $html = $parseDown->text($mdAbsoluteLinks);
+                        $html = $this->markdownToHtml($mdAbsoluteLinks);
 
                     }
                     else
@@ -191,6 +191,27 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
         // now update the article text with the processed text
         $article->text = $text;
+    }
+
+    /**
+     * Converts markdown to HTML with league/commonmark.
+     *
+     * Converter options are the defaults of ConverterFactory for now (GFM, raw HTML escaped,
+     * unsafe links blocked, heading ids, headings shifted down by one level, Bootstrap classes).
+     *
+     * @param   string  $markdown  Markdown text.
+     *
+     * @return  string  HTML, empty on a conversion error (the caller shows its error text then).
+     */
+    private function markdownToHtml(string $markdown): string
+    {
+        try {
+            $converter = (new ConverterFactory())->create(new Registry(), Uri::getInstance()->getHost());
+
+            return $converter->convert($markdown)->getContent();
+        } catch (CommonMarkException | ConfigurationExceptionInterface) {
+            return '';
+        }
     }
 
     private function extractUrlAndParameter($userData): array
