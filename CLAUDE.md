@@ -67,7 +67,9 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 5. [x] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
        details only in debug mode (replaces `file_get_contents` and the literal `\n` error text).
 6. [x] Caching with ETag like the module (own cache group `plg_content_remotemarkdown`).
-7. [ ] Relative links (needs B): either finish `mdLinks_rel2abs` (rules below) or add the document-tree listener and drop the string class.
+7. [ ] Relative links — **postponed by the owner, do not work on it until asked** (needs B): either finish
+       `mdLinks_rel2abs` (rules below) or add a commonmark document-tree listener like the module plans.
+       `mdLinks_rel2abs::relativeLinks2absolute()` is still called but returns the text unchanged.
 8. [ ] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
        manifest/changelog version mismatch; changelog entries; build.
 9. [ ] PHPUnit for the pure parts (URL handling, relative links) with `testData/`.
