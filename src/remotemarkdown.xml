@@ -4,21 +4,21 @@
   <version>0.2.0.2</version>
   <description>PLG_CONTENT_REMOTEMARKDOWN_DESCRIPTION</description>
   <author>Thomas Finnern</author>
-  <creationDate>2026.11.13</creationDate>
+  <creationDate>2026.12.09</creationDate>
   <copyright>(c) 2019-2026 Thomas Finnern</copyright>
   <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
   <authorEmail>plg_content_remotemarkdown@tomfinnern.de</authorEmail>
   <authorUrl>www.tomfinnern.de</authorUrl>
   <namespace path="src">Finnern\Plugin\Content\RemoteMarkdown</namespace>
   <files>
-    <folder plugin="remotemarkdown">services</folder>
-    <folder>src</folder>
+    <folder plugin="remotemarkdown">src</folder>
+    <folder>services</folder>
+    <folder>language</folder>
     <folder>vendor</folder>
+    <filename>install.php</filename>
+    <filename>changelog.xml</filename>
+    <filename>LICENSE</filename>
   </files>
-  <languages>
-    <language tag="en-GB">language/en-GB/plg_content_remotemarkdown.ini</language>
-    <language tag="en-GB">language/en-GB/plg_content_remotemarkdown.sys.ini</language>
-  </languages>
   <changelogurl>https://raw.githubusercontent.com/ThomasFinnern/plg_remote_markdown/refs/heads/master/changelog.xml</changelogurl>
   <updateservers>
     <server type="extension" name="Remote Markdown Updates">https://raw.githubusercontent.com/ThomasFinnern/plg_remote_markdown/refs/heads/master/.update/remoteMarkdown_update.xml</server>

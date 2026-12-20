@@ -20,7 +20,7 @@ to convert the *.md file (LICENSE file see folder)
 * Activate plugin
 * Add following text to an article "{remotemarkdown:\<http: file-url\>}"
 
-## Examples:
+## Example plugin parameter definitions:
 ```
 {remotemarkdown:http://127.0.0.1/readme.md}
 {remotemarkdown:https://github.com/ThomasFinnern/plg_remote_markdown/raw/refs/heads/master/README.md}

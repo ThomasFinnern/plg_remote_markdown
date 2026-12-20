@@ -22,6 +22,9 @@ use League\Config\Exception\ConfigurationExceptionInterface;
 // no direct access
 defined('_JEXEC') or die;
 
+/**
+ *
+ */
 class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 {
     protected const string MARKER = 'remotemarkdown:';
@@ -104,7 +107,7 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
                 if (str_starts_with(strtolower($userText), self::MARKER))
                 {
-                    //--- Extract url and parameter) ----------------------
+                    //--- Extract url and parameter ----------------------
 
                     $userData = substr($userText, strlen(self::MARKER));
                     [$fileUrl, $userParams] = $this->extractUrlAndParameter($userData);
@@ -214,6 +217,14 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
         }
     }
 
+    /**
+     * Extract url and parameter
+     *
+     *
+     * @param $userData ""
+     *
+     * @return array
+     */
     private function extractUrlAndParameter($userData): array
     {
         $fileUrl    = '';
@@ -252,7 +263,8 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
     /**
      * User parameter prepared for extraction but not for use
-     *
+     * In:
+     * .
      * @param   string  $userParameters
      *
      * @return array
