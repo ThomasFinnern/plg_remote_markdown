@@ -37,6 +37,9 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     //  "#" and "%" are reserved characters that must be used in a specific context
     protected const PARA_SEPARATOR = '>';
 
+    // Raw HTML in the markdown file is always escaped, neither a setting nor a tag option can change it
+    protected const string HTML_INPUT = 'escape';
+
     /**
      *
      * @return string[]
@@ -199,8 +202,7 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     /**
      * Converts markdown to HTML with league/commonmark.
      *
-     * Converter options are the defaults of ConverterFactory for now (GFM, raw HTML escaped,
-     * unsafe links blocked, heading ids, headings shifted down by one level, Bootstrap classes).
+     * Converter options come from the plugin settings. Raw HTML is always escaped.
      *
      * @param   string  $markdown  Markdown text.
      *
@@ -208,8 +210,11 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
      */
     private function markdownToHtml(string $markdown): string
     {
+        $options = new Registry($this->params->toArray());
+        $options->set('html_input', self::HTML_INPUT);
+
         try {
-            $converter = (new ConverterFactory())->create(new Registry(), Uri::getInstance()->getHost());
+            $converter = (new ConverterFactory())->create($options, Uri::getInstance()->getHost());
 
             return $converter->convert($markdown)->getContent();
         } catch (CommonMarkException | ConfigurationExceptionInterface) {

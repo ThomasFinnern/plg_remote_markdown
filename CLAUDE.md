@@ -47,12 +47,13 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 - A. Own copy of the libraries in `src/vendor` (committed to git). Keep `composer.lock` in step with the module:
   if module and plugin are both installed, the first loaded autoloader wins.
 - C. Joomla 5 and 6 (manifest `version="5.0"`; use only APIs available in both). PHP 8.3+.
-- E. Raw HTML in markdown is escaped (commonmark safe default), no parameter.
+- E. Raw HTML in markdown is always escaped: no setting, no tag option (`RemoteMarkdown::HTML_INPUT` forces it).
+- D. Converter options: plugin settings (same names/defaults as the module, without `html_input`), overridable per tag
+  `{remotemarkdown:heading_offset=0;footnotes>url}` (`;` between options, `=` value, bare name = 1); only known option names.
 
 ### Open decisions (ask before the step that needs them)
 - B. Relative links: keep the string approach in `mdLinks_rel2abs` **or** switch to a commonmark `DocumentParsedEvent`
   listener like the module plans (no fence/inline-code parsing needed, shared with the module).
-- D. Converter options: fixed defaults, plugin parameters (manifest `<config>`, like the module), and/or per-shortcode parameters (`p1;p2=x>url`).
 
 ### Roadmap (one step at a time)
 1. [x] Composer setup like the module: `composer.json` (league/commonmark ^2.7, vendor-dir `src/vendor`, platform php 8.3),
@@ -60,13 +61,15 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 2. [x] Converter factory: port `ConverterFactory` into the plugin namespace with fixed defaults; replace Parsedown call
        in `replaceByRemoteMarkdown()`; keep the placeholder scan unchanged.
 3. [x] Remove bundled `src/src/Parsedown/`, update README (Parsedown → commonmark, GFM now supported) and third-party licenses.
-4. [ ] Plugin parameters in the manifest + language strings, passed to the factory. (needs D)
+4. [ ] Converter options:
+   a. [x] plugin settings in the manifest + language strings, passed to the factory
+   b. [ ] tag options overriding the settings; fix `extractParameters()` / `extractUrlAndParameter()`; syntax in README
 5. [ ] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
        details only in debug mode (replaces `file_get_contents` and the literal `\n` error text).
 6. [ ] Caching with ETag like the module (own cache group `plg_content_remotemarkdown`).
 7. [ ] Relative links (needs B): either finish `mdLinks_rel2abs` (rules below) or add the document-tree listener and drop the string class.
 8. [ ] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
-       `extractParameters()` / `extractUrlAndParameter()` bugs, manifest/changelog version mismatch; changelog entries; build.
+       manifest/changelog version mismatch; changelog entries; build.
 9. [ ] PHPUnit for the pure parts (URL handling, relative links) with `testData/`.
 
 ### Relative-link rules (string approach, step 7)

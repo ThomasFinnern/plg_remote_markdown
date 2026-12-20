@@ -19,6 +19,51 @@
     <filename>changelog.xml</filename>
     <filename>LICENSE</filename>
   </files>
+  <config>
+    <fields name="params">
+      <fieldset name="basic" label="PLG_CONTENT_REMOTEMARKDOWN_FIELDSET_MARKDOWN">
+        <field name="markdown_flavor" type="list" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_FLAVOR_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_FLAVOR_DESC" default="gfm" filter="word">
+          <option value="gfm">PLG_CONTENT_REMOTEMARKDOWN_FIELD_FLAVOR_GFM</option>
+          <option value="commonmark">PLG_CONTENT_REMOTEMARKDOWN_FIELD_FLAVOR_COMMONMARK</option>
+        </field>
+        <field name="soft_break" type="list" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_SOFT_BREAK_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_SOFT_BREAK_DESC" default="newline" filter="word">
+          <option value="newline">PLG_CONTENT_REMOTEMARKDOWN_FIELD_SOFT_BREAK_NEWLINE</option>
+          <option value="br">PLG_CONTENT_REMOTEMARKDOWN_FIELD_SOFT_BREAK_BR</option>
+        </field>
+        <field name="heading_offset" type="list" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_DESC" default="1" filter="integer">
+          <option value="0">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_0</option>
+          <option value="1">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_1</option>
+          <option value="2">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_2</option>
+          <option value="3">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_3</option>
+          <option value="4">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_4</option>
+          <option value="5">PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_OFFSET_5</option>
+        </field>
+        <field name="html_input_note" type="note" class="alert alert-info" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_HTML_INPUT_NOTE"/>
+      </fieldset>
+      <fieldset name="extensions" label="PLG_CONTENT_REMOTEMARKDOWN_FIELDSET_EXTENSIONS">
+        <field name="heading_anchors" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_ANCHORS_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_HEADING_ANCHORS_DESC" default="1" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="footnotes" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_FOOTNOTES_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_FOOTNOTES_DESC" default="0" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="external_new_window" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_EXTERNAL_NEW_WINDOW_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_EXTERNAL_NEW_WINDOW_DESC" default="0" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="external_nofollow" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_EXTERNAL_NOFOLLOW_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_EXTERNAL_NOFOLLOW_DESC" default="0" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="bootstrap_classes" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_BOOTSTRAP_CLASSES_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_BOOTSTRAP_CLASSES_DESC" default="1" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+      </fieldset>
+    </fields>
+  </config>
   <changelogurl>https://raw.githubusercontent.com/ThomasFinnern/plg_remote_markdown/refs/heads/master/changelog.xml</changelogurl>
   <updateservers>
     <server type="extension" name="Remote Markdown Updates">https://raw.githubusercontent.com/ThomasFinnern/plg_remote_markdown/refs/heads/master/.update/remoteMarkdown_update.xml</server>
