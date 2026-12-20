@@ -11,6 +11,7 @@
 namespace Finnern\Plugin\Content\RemoteMarkdown\Extension;
 
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\ConverterFactory;
+use Finnern\Plugin\Content\RemoteMarkdown\Helper\TagOptions;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\Event;
@@ -28,14 +29,6 @@ defined('_JEXEC') or die;
 class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 {
     protected const string MARKER = 'remotemarkdown:';
-
-    // optional parameters  have to be separated by '>' character and written before the HTML link
-    // Excluded US-ASCII Characters disallowed within the URI syntax:
-    // delims      = "<" | ">" | "#" | "%" | <">
-    //  "#" is excluded because it is used to delimit a URI from a fragment identifier.
-    //  "%" is excluded because it is used for the encoding of escaped characters
-    //  "#" and "%" are reserved characters that must be used in a specific context
-    protected const PARA_SEPARATOR = '>';
 
     // Raw HTML in the markdown file is always escaped, neither a setting nor a tag option can change it
     protected const string HTML_INPUT = 'escape';
@@ -113,7 +106,7 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
                     //--- Extract url and parameter ----------------------
 
                     $userData = substr($userText, strlen(self::MARKER));
-                    [$fileUrl, $userParams] = $this->extractUrlAndParameter($userData);
+                    [$fileUrl, $tagOptions] = (new TagOptions())->parse($userData);
 
                     // Remove all illegal characters from a url
                     $urlSanitized = filter_var($fileUrl, FILTER_SANITIZE_URL);
@@ -134,12 +127,10 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
                     if (!empty ($mdText))
                     {
-                        // ? prepared $userParams ?
-
                         // exchange relative links in md file to absolute links starting with
                         $mdAbsoluteLinks = mdLinks_rel2abs::relativeLinks2absolute($mdText, $urlSanitized);
 
-                        $html = $this->markdownToHtml($mdAbsoluteLinks);
+                        $html = $this->markdownToHtml($mdAbsoluteLinks, $tagOptions);
 
                     }
                     else
@@ -202,15 +193,22 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     /**
      * Converts markdown to HTML with league/commonmark.
      *
-     * Converter options come from the plugin settings. Raw HTML is always escaped.
+     * Converter options come from the plugin settings, overridden by the options of the tag.
+     * Raw HTML is always escaped.
      *
-     * @param   string  $markdown  Markdown text.
+     * @param   string                     $markdown    Markdown text.
+     * @param   array<string, int|string>  $tagOptions  Valid options of the tag (see TagOptions).
      *
      * @return  string  HTML, empty on a conversion error (the caller shows its error text then).
      */
-    private function markdownToHtml(string $markdown): string
+    private function markdownToHtml(string $markdown, array $tagOptions): string
     {
         $options = new Registry($this->params->toArray());
+
+        foreach ($tagOptions as $name => $value) {
+            $options->set($name, $value);
+        }
+
         $options->set('html_input', self::HTML_INPUT);
 
         try {
@@ -220,84 +218,6 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
         } catch (CommonMarkException | ConfigurationExceptionInterface) {
             return '';
         }
-    }
-
-    /**
-     * Extract url and parameter
-     *
-     *
-     * @param $userData ""
-     *
-     * @return array
-     */
-    private function extractUrlAndParameter($userData): array
-    {
-        $fileUrl    = '';
-        $userParams = [];
-
-        //--- optional parameters --------------------------------------------
-
-        // optional parameters  have to be separated by '>' character and written before the HTML link
-
-        // Excluded US-ASCII Characters disallowed within the URI syntax:
-        // delims      = "<" | ">" | "#" | "%" | <">
-        //  "#" is excluded because it is used to delimit a URI from a fragment identifier.
-        //  "%" is excluded because it is used for the encoding of escaped characters
-        //  "#" and "%" are reserved characters that must be used in a specific context
-        $separator = self::PARA_SEPARATOR; // '>';
-
-        // find end separator
-        $pos = strpos($userData, $separator);
-        if ($pos)
-        {
-            // Link is behind separator
-            $fileUrl        = substr($userData, $pos + 1);
-            $userParameters = substr($userData, 0, $pos - 1);
-
-            // $outTxt = '<br>$userParameters: "' . $userParameters . '"';
-
-            $userParams = $this->extractParameters($userParameters);
-        }
-        else
-        {
-            $fileUrl = $userData;
-        }
-
-        return [$fileUrl, $userParams];
-    }
-
-    /**
-     * User parameter prepared for extraction but not for use
-     * In:
-     * .
-     * @param   string  $userParameters
-     *
-     * @return array
-     * @since version
-     */
-    public function extractParameters(string $userParameters): array
-    {
-        $userParams = [];
-
-        foreach (explode(';', $userParameters) as $userParameter)
-        {
-
-            $param = array_map('trim', explode(";", $userParameter));
-
-            if (!count($param) > 0)
-            {
-                if (!count($param) > 1)
-                {
-                    $userParams [$param[0]] = $param[1];
-                }
-                else
-                {
-                    $userParams [$param[0]] = 1;
-                }
-            }
-        }
-
-        return $userParams;
     }
 
 }

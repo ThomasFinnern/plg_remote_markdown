@@ -11,6 +11,7 @@ It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of 
 | `services/provider.php` | DI service provider; creates `RemoteMarkdown` and sets the application |
 | `src/Extension/RemoteMarkdown.php` | Plugin class, all Joomla related logic |
 | `src/Extension/mdLinks_rel2abs.php` | Relative → absolute link conversion in Markdown (pure string function, work in progress) |
+| `src/Helper/TagOptions.php` | Splits the tag text into URL and converter options (pure PHP) |
 | `src/Helper/ConverterFactory.php` | Builds the league/commonmark converter (copy of the one in mod_remotemarkdown) |
 | `vendor/` | league/commonmark and dependencies, installed by composer (`composer.json` in the repo root), committed |
 | `language/en-GB/*.ini` | Plugin name and description |
@@ -24,11 +25,11 @@ onContentPrepare
      ├─ only site client, only com_content.article / .featured / .category
      ├─ loop over every "{...}" in $article->text
      │   └─ if content starts with "remotemarkdown:" (case-insensitive)
-     │       ├─ extractUrlAndParameter()     "params>url" or "url"
+     │       ├─ TagOptions::parse()          "options>url" or "url"
      │       ├─ filter_var SANITIZE_URL + VALIDATE_URL
      │       ├─ file_get_contents(url)       (needs allow_url_fopen)
      │       ├─ mdLinks_rel2abs::relativeLinks2absolute($md, $url)
-     │       ├─ markdownToHtml($md)          ConverterFactory defaults, '' on error
+     │       ├─ markdownToHtml($md, $opts)   settings + tag options, '' on error
      │       └─ substr_replace placeholder by HTML (or by an error text)
      └─ $article->text = $text
 ```
@@ -40,11 +41,12 @@ generated HTML is not re-processed.
 
 ```
 {remotemarkdown:https://example.com/docs/readme.md}
-{remotemarkdown:param1;param2=x>https://example.com/docs/readme.md}
+{remotemarkdown:heading_offset=0;footnotes>https://example.com/docs/readme.md}
 ```
 
-Optional parameters stand before the URL, separated by `>` (a character not allowed in URLs).
-Parameters are parsed (`extractParameters()`) but not used yet.
+Optional converter options stand before the URL, separated by `>` (a character not allowed in URLs).
+`Helper/TagOptions` (pure PHP) splits them (`;` between options, `=` value, bare name = 1) and keeps only
+known names with valid values. `markdownToHtml()` merges: plugin settings → tag options → `html_input=escape` forced.
 
 ## mdLinks_rel2abs (current task)
 
@@ -56,10 +58,6 @@ Planned structure: walk the text, split into fenced / non-fenced sections, conve
 ## Observations (not changed, for later)
 
 - `protected const string MARKER` uses typed class constants → requires **PHP 8.3**, while the project states 8.1+.
-- `extractParameters()`: condition `!count($param) > 0` is always false, and each entry is split by `;`
-  again instead of `=` → result is always empty.
-- `extractUrlAndParameter()`: `substr($userData, 0, $pos - 1)` drops the last character before `>`;
-  `if ($pos)` ignores a separator at position 0.
 - `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
   (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
 - `file_get_contents()` has no timeout / error handling; a failing host may delay page rendering.

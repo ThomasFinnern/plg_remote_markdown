@@ -26,15 +26,40 @@ strikethrough, autolinks) is supported.
 {remotemarkdown:http://127.0.0.1/readme.md}
 {remotemarkdown:https://github.com/ThomasFinnern/plg_remote_markdown/raw/refs/heads/master/README.md}
 ```
+
+## Options in the tag
+
+The converter options are set in the plugin settings. A single tag can override them,
+written before the URL and separated from it by `>`:
+
+```
+{remotemarkdown:heading_offset=0;footnotes;soft_break=br>https://example.com/docs/readme.md}
+```
+
+* Options are separated by `;`, a value follows `=`, a name alone means on.
+* On/off options accept `1/0`, `yes/no`, `true/false`, `on/off`.
+* Unknown names and invalid values are ignored, the plugin setting applies then.
+
+| Option | Values | Setting |
+|---|---|---|
+| `markdown_flavor` | `gfm`, `commonmark` | Markdown Flavour |
+| `soft_break` | `newline`, `br` | Single Line Break |
+| `heading_offset` | `0` … `5` | Heading Offset |
+| `heading_anchors` | on/off | Heading IDs |
+| `footnotes` | on/off | Footnotes |
+| `external_new_window` | on/off | External Links in New Tab |
+| `external_nofollow` | on/off | External Links nofollow |
+| `bootstrap_classes` | on/off | Bootstrap Classes |
+
+Raw HTML handling is no option: it is always escaped.
+
 ## Attention:
 
 * Raw HTML inside the Markdown file is escaped (shown as text), unsafe links (javascript: ...) are blocked.
-* Headings are shifted down one level (`#` → `<h2>`), as the article title is the `<h1>`.
+* Headings are shifted down one level by default (`#` → `<h2>`), as the article title is the `<h1>` (setting Heading Offset).
 
 ## Possible Future features:
 * Caching of read files
-* Parameters also in article reference
-* User parameter prepared for extraction but not for use
 
 ## Third-party libraries
 

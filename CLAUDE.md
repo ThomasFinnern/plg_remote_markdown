@@ -63,7 +63,7 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 3. [x] Remove bundled `src/src/Parsedown/`, update README (Parsedown → commonmark, GFM now supported) and third-party licenses.
 4. [ ] Converter options:
    a. [x] plugin settings in the manifest + language strings, passed to the factory
-   b. [ ] tag options overriding the settings; fix `extractParameters()` / `extractUrlAndParameter()`; syntax in README
+   b. [x] tag options overriding the settings; fix `extractParameters()` / `extractUrlAndParameter()`; syntax in README
 5. [ ] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
        details only in debug mode (replaces `file_get_contents` and the literal `\n` error text).
 6. [ ] Caching with ETag like the module (own cache group `plg_content_remotemarkdown`).
