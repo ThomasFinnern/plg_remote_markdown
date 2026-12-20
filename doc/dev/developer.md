@@ -1,6 +1,6 @@
 # remoteMarkdown – Developer Description
 
-Joomla 5 content plugin `plg_content_remotemarkdown`.
+Joomla 5 and 6 content plugin `plg_content_remotemarkdown` (PHP 8.3+).
 It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of that remote Markdown file.
 
 ## Folder layout (`src/`)
@@ -63,8 +63,6 @@ Planned structure: walk the text, split into fenced / non-fenced sections, conve
 
 ## Observations (not changed, for later)
 
-- `protected const string MARKER` uses typed class constants → requires **PHP 8.3**, while the project states 8.1+.
 - `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
   (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
-- Version mismatch: manifest `0.2.0.2`, changelog `0.2.1`.
 - No tests exist yet (PHPUnit planned).

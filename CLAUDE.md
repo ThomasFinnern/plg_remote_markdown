@@ -8,7 +8,7 @@ Joomla 5 content plugin `plg_content_remotemarkdown` (PHP 8.3+, typed class cons
 It replaces `{remotemarkdown:https://.../file.md}` in an article with the HTML of that remote Markdown file.
 Optional parameters go before the URL, separated by `>`: `{remotemarkdown:p1;p2=x>https://.../file.md}` (parsed, not used yet).
 
-The fetch-and-render path in `src/src/Extension/Remotemarkdown.php` works — change it only as part of a roadmap step below.
+The fetch-and-render path in `src/src/Extension/RemoteMarkdown.php` works — change it only as part of a roadmap step below.
 `doc/dev/developer.md` holds the detailed developer description (flow, folder layout, known bugs). Keep it up to date when the structure changes.
 
 ## Commands (Windows, no PHPUnit setup yet)
@@ -30,8 +30,6 @@ The fetch-and-render path in `src/src/Extension/Remotemarkdown.php` works — ch
   (converter built by `src/src/Helper/ConverterFactory.php`, a copy of the module's; keep both in step) and substitutes the HTML.
   `src/vendor/` is third party — don't edit.
   Scanning resumes after the inserted HTML so `{` inside generated HTML is not re-processed.
-- Filename `Remotemarkdown.php` vs class `RemoteMarkdown`: case differs, which matters for autoloading on case-sensitive hosts.
-- The manifest lists `install.php`, which does not exist yet.
 - `testData/` holds small fixtures; `testData/relative/` is a tree of `.md` files that link to each other relatively (see its `readme.md`).
 
 ## Current task: switch to the library of the sister project `..\mod_remoteMarkdown`
@@ -70,7 +68,7 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 7. [ ] Relative links — **postponed by the owner, do not work on it until asked** (needs B): either finish
        `mdLinks_rel2abs` (rules below) or add a commonmark document-tree listener like the module plans.
        `mdLinks_rel2abs::relativeLinks2absolute()` is still called but returns the text unchanged.
-8. [ ] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
+8. [x] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
        manifest/changelog version mismatch; changelog entries; build.
 9. [ ] PHPUnit for the pure parts (URL handling, relative links) with `testData/`.
 

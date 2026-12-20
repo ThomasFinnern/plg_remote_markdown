@@ -11,14 +11,31 @@
 	<changelog>
 		<element>plg_content_remotemarkdown</element>
 		<type>plugin</type>
-		<version>0.2.1</version>
-		<date>2026-11-16</date>
+		<version>0.3.0</version>
+		<date>2026-12-20</date>
+		<security>
+			<item>Raw HTML inside the markdown file is always escaped, unsafe links (javascript: ...) are blocked</item>
+			<item>Only http:// and https:// URLs are loaded (no local files)</item>
+		</security>
 		<addition>
-		???
-			<item>enabled relative urls</item>
-			<item></item>
-			<item></item>
+			<item>Markdown converted with league/commonmark (same library as mod_remotemarkdown), GitHub flavoured markdown supported</item>
+			<item>Settings: markdown flavour, single line break, heading offset, heading IDs, footnotes, external links, Bootstrap classes</item>
+			<item>Options in the tag override the settings: {remotemarkdown:heading_offset=0;footnotes>https://...}</item>
+			<item>GitHub file page URLs (github.com/.../blob/...) are changed to the raw file</item>
+			<item>Setting Timeout for loading the remote file</item>
+			<item>Cache of the converted HTML with ETag check (settings Cache and Cache Time)</item>
 		</addition>
+		<change>
+			<item>Headings are shifted down one level by default (setting Heading Offset)</item>
+			<item>Short error messages, technical details only in Joomla debug mode</item>
+		</change>
+		<fix>
+			<item>Options before '>' in the tag were not read</item>
+			<item>Plugin class file name matches the class name (autoloading on case-sensitive servers)</item>
+		</fix>
+		<remove>
+			<item>Parsedown library</item>
+		</remove>
 	</changelog>
 	<changelog>
 		<element>plg_content_remotemarkdown</element>
