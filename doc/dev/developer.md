@@ -65,4 +65,3 @@ Planned structure: walk the text, split into fenced / non-fenced sections, conve
 
 - `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
   (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
-- No tests exist yet (PHPUnit planned).

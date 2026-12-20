@@ -11,7 +11,7 @@ Optional parameters go before the URL, separated by `>`: `{remotemarkdown:p1;p2=
 The fetch-and-render path in `src/src/Extension/RemoteMarkdown.php` works — change it only as part of a roadmap step below.
 `doc/dev/developer.md` holds the detailed developer description (flow, folder layout, known bugs). Keep it up to date when the structure changes.
 
-## Commands (Windows, no PHPUnit setup yet)
+## Commands (Windows)
 
 - Build installable zip: `.buildPHP\build.bat` (or `build__develop.bat` / `build__step.bat` / `build__fix.bat` / `build__release.bat` to bump the version).
   It depends on the sibling repo `..\buildExtension` (`buildExtensionCmd.php` with `.buildPHP/build.tsk`) and writes zips to `.packages/`.
@@ -19,7 +19,14 @@ The fetch-and-render path in `src/src/Extension/RemoteMarkdown.php` works — ch
   These use the globally installed Composer tools in `%APPDATA%\Composer\vendor\bin` and default to another project's path — always pass this repo's path.
 - Libraries: `.buildPHP\composer_install.bat` (`composer install --no-dev -o` into `src/vendor`, committed). Composer needs PHP on PATH (`e:\wamp64\bin\php\php8.3.19`).
 - Syntax check only: `php -l src/src/Extension/<file>.php`.
-- No tests exist yet. PHPUnit is planned; `mdLinks_rel2abs` is pure PHP and can be tested without Joomla.
+- Tests (PHPUnit 12, separate `tests/composer.json`, its `tests/vendor` is not committed and never part of the package;
+  never add dev packages to the root `composer.json`, its vendor dir `src/vendor` is shipped):
+  - once: `cd tests && composer install`
+  - all: `tests/vendor/bin/phpunit -c tests/phpunit.xml`
+  - one class / test: `tests/vendor/bin/phpunit -c tests/phpunit.xml --filter TagOptionsTest` (or `--filter testToRawUrl`)
+  - `tests/bootstrap.php` defines `_JEXEC` and autoloads `src/src`, so only classes without Joomla calls are testable
+    (`TagOptions`, `ConverterFactory` with real joomla/registry, URL checks of `RemoteFile`). `HtmlCache` and the plugin
+    class need Joomla and have no unit tests.
 
 ## Architecture
 
@@ -70,7 +77,7 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
        `mdLinks_rel2abs::relativeLinks2absolute()` is still called but returns the text unchanged.
 8. [x] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
        manifest/changelog version mismatch; changelog entries; build.
-9. [ ] PHPUnit for the pure parts (URL handling, relative links) with `testData/`.
+9. [x] PHPUnit for the pure parts: `TagOptions`, `ConverterFactory`, URL handling of `RemoteFile` (relative links: with step 7).
 
 ### Relative-link rules (string approach, step 7)
 

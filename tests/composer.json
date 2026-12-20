@@ -1,0 +1,19 @@
+{
+    "name": "finnern/plg_content_remotemarkdown-tests",
+    "description": "PHPUnit tests of plg_content_remotemarkdown (not part of the plugin package)",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require-dev": {
+        "php": ">=8.3",
+        "phpunit/phpunit": "^12.0",
+        "joomla/registry": "^3.0 || ^4.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        }
+    },
+    "scripts": {
+        "test": "phpunit -c phpunit.xml"
+    }
+}
