@@ -13,6 +13,7 @@
   <files>
     <folder plugin="remotemarkdown">services</folder>
     <folder>src</folder>
+    <folder>vendor</folder>
   </files>
   <languages>
     <language tag="en-GB">language/en-GB/plg_content_remotemarkdown.ini</language>
