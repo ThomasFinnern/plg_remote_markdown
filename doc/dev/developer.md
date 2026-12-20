@@ -11,6 +11,7 @@ It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of 
 | `services/provider.php` | DI service provider; creates `RemoteMarkdown` and sets the application |
 | `src/Extension/RemoteMarkdown.php` | Plugin class, all Joomla related logic |
 | `src/Extension/mdLinks_rel2abs.php` | Relative → absolute link conversion in Markdown (pure string function, work in progress) |
+| `src/Helper/RemoteFile.php` | Loads the remote file (URL checks, GitHub blob → raw, timeout, status) |
 | `src/Helper/TagOptions.php` | Splits the tag text into URL and converter options (pure PHP) |
 | `src/Helper/ConverterFactory.php` | Builds the league/commonmark converter (copy of the one in mod_remotemarkdown) |
 | `vendor/` | league/commonmark and dependencies, installed by composer (`composer.json` in the repo root), committed |
@@ -25,12 +26,14 @@ onContentPrepare
      ├─ only site client, only com_content.article / .featured / .category
      ├─ loop over every "{...}" in $article->text
      │   └─ if content starts with "remotemarkdown:" (case-insensitive)
-     │       ├─ TagOptions::parse()          "options>url" or "url"
-     │       ├─ filter_var SANITIZE_URL + VALIDATE_URL
-     │       ├─ file_get_contents(url)       (needs allow_url_fopen)
-     │       ├─ mdLinks_rel2abs::relativeLinks2absolute($md, $url)
-     │       ├─ markdownToHtml($md, $opts)   settings + tag options, '' on error
-     │       └─ substr_replace placeholder by HTML (or by an error text)
+     │       ├─ tagToHtml()                  HTML or error message
+     │       │   ├─ TagOptions::parse()          "options>url" or "url"
+     │       │   ├─ RemoteFile::fetch()          GitHub blob → raw URL, http(s) only, HttpFactory + timeout,
+     │       │   │                               status 200, not empty
+     │       │   ├─ mdLinks_rel2abs::relativeLinks2absolute($md, $loadedUrl)
+     │       │   ├─ markdownToHtml($md, $opts)   settings + tag options, html_input forced to escape
+     │       │   └─ errorHtml()                  language key, details only in Joomla debug mode
+     │       └─ substr_replace placeholder by the HTML
      └─ $article->text = $text
 ```
 
@@ -60,8 +63,6 @@ Planned structure: walk the text, split into fenced / non-fenced sections, conve
 - `protected const string MARKER` uses typed class constants → requires **PHP 8.3**, while the project states 8.1+.
 - `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
   (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
-- `file_get_contents()` has no timeout / error handling; a failing host may delay page rendering.
-- Error placeholder text contains a literal `\n` (single-quoted string).
 - Version mismatch: manifest `0.2.0.2`, changelog `0.2.1`.
 - No caching of the remote file; it is fetched on every page view.
 - No tests exist yet (PHPUnit planned).

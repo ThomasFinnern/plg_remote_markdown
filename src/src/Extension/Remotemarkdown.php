@@ -11,7 +11,9 @@
 namespace Finnern\Plugin\Content\RemoteMarkdown\Extension;
 
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\ConverterFactory;
+use Finnern\Plugin\Content\RemoteMarkdown\Helper\RemoteFile;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\TagOptions;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\Event;
@@ -103,51 +105,9 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
                 if (str_starts_with(strtolower($userText), self::MARKER))
                 {
-                    //--- Extract url and parameter ----------------------
+                    //--- load, convert, insert replacement ----------------------
 
-                    $userData = substr($userText, strlen(self::MARKER));
-                    [$fileUrl, $tagOptions] = (new TagOptions())->parse($userData);
-
-                    // Remove all illegal characters from a url
-                    $urlSanitized = filter_var($fileUrl, FILTER_SANITIZE_URL);
-
-                    //--- Remote file  --------------------------------------------
-
-                    // Validate url
-                    if (filter_var($urlSanitized, FILTER_VALIDATE_URL))
-                    {
-                        $mdText = file_get_contents($urlSanitized);
-                    }
-                    else
-                    {
-                        $mdText = '';
-                    }
-
-                    //--- convert to html ----------------------
-
-                    if (!empty ($mdText))
-                    {
-                        // exchange relative links in md file to absolute links starting with
-                        $mdAbsoluteLinks = mdLinks_rel2abs::relativeLinks2absolute($mdText, $urlSanitized);
-
-                        $html = $this->markdownToHtml($mdAbsoluteLinks, $tagOptions);
-
-                    }
-                    else
-                    {
-                        $html = '';
-                    }
-
-                    //--- insert replacement -----------------------------------------------
-
-                    if (empty ($html))
-                    {
-                        $html = '{start of remotemarkdown found but file: "' . $fileUrl . '" or data not found. ' . '\n Sanitized URL: "' . $urlSanitized . '" }';
-                    }
-//					else
-//					{
-//	                    // $text = substr_replace($text, htmlspecialchars($html), $start, $end - $start + 1);
-//                  }
+                    $html = $this->tagToHtml(substr($userText, strlen(self::MARKER)));
 
                     $text = substr_replace($text, $html, $start, $end - $start + 1);
 
@@ -191,6 +151,33 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     }
 
     /**
+     * Turns the text of one tag (after 'remotemarkdown:') into HTML or into an error message.
+     *
+     * @param   string  $tagText  e.g. 'footnotes>https://...' or 'https://...'
+     *
+     * @return  string  HTML
+     */
+    private function tagToHtml(string $tagText): string
+    {
+        [$fileUrl, $tagOptions] = (new TagOptions())->parse($tagText);
+
+        $file = (new RemoteFile())->fetch($fileUrl, (int) $this->params->get('timeout', RemoteFile::TIMEOUT_DEFAULT));
+
+        if (!$file['ok']) {
+            return $this->errorHtml($file['error'], $file['detail']);
+        }
+
+        // exchange relative links in md file to absolute links (base: the URL actually loaded)
+        $markdown = mdLinks_rel2abs::relativeLinks2absolute($file['markdown'], $file['url']);
+
+        try {
+            return $this->markdownToHtml($markdown, $tagOptions);
+        } catch (CommonMarkException | ConfigurationExceptionInterface $e) {
+            return $this->errorHtml('PLG_CONTENT_REMOTEMARKDOWN_ERROR_CONVERT', $e->getMessage());
+        }
+    }
+
+    /**
      * Converts markdown to HTML with league/commonmark.
      *
      * Converter options come from the plugin settings, overridden by the options of the tag.
@@ -199,7 +186,9 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
      * @param   string                     $markdown    Markdown text.
      * @param   array<string, int|string>  $tagOptions  Valid options of the tag (see TagOptions).
      *
-     * @return  string  HTML, empty on a conversion error (the caller shows its error text then).
+     * @return  string  HTML
+     *
+     * @throws  CommonMarkException | ConfigurationExceptionInterface  on conversion errors
      */
     private function markdownToHtml(string $markdown, array $tagOptions): string
     {
@@ -211,15 +200,29 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
         $options->set('html_input', self::HTML_INPUT);
 
-        try {
-            $converter = (new ConverterFactory())->create($options, Uri::getInstance()->getHost());
+        $converter = (new ConverterFactory())->create($options, Uri::getInstance()->getHost());
 
-            return $converter->convert($markdown)->getContent();
-        } catch (CommonMarkException | ConfigurationExceptionInterface) {
-            return '';
-        }
+        return $converter->convert($markdown)->getContent();
     }
 
+    /**
+     * Builds an error message: short text for everyone, escaped details only in Joomla debug mode.
+     *
+     * @param   string  $languageKey  Language key of the short message.
+     * @param   string  $detail       Technical detail (URL, HTTP status, exception text).
+     *
+     * @return  string  HTML paragraph.
+     */
+    private function errorHtml(string $languageKey, string $detail): string
+    {
+        $this->loadLanguage();
+
+        $text = Text::_($languageKey);
+
+        if ($detail !== '' && (bool) $this->getApplication()->get('debug')) {
+            $text .= ' (' . htmlspecialchars($detail, ENT_QUOTES, 'UTF-8') . ')';
+        }
+
+        return '<p class="plg-remotemarkdown__error">' . $text . '</p>';
+    }
 }
-
-

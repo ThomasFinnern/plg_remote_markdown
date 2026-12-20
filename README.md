@@ -21,10 +21,17 @@ strikethrough, autolinks) is supported.
 * Activate plugin
 * Add following text to an article "{remotemarkdown:\<http: file-url\>}"
 
+The URL must start with http:// or https://. A GitHub file page URL
+(`https://github.com/user/repo/blob/main/docs/readme.md`) is changed to the raw file automatically.
+The setting Timeout (1 to 60 seconds, default 10) limits the wait for the remote server.
+If the file can't be loaded or converted, a short message is shown instead; technical details
+(URL, HTTP status, error text) are added only when Joomla debug mode is on.
+
 ## Example plugin parameter definitions:
 ```
 {remotemarkdown:http://127.0.0.1/readme.md}
 {remotemarkdown:https://github.com/ThomasFinnern/plg_remote_markdown/raw/refs/heads/master/README.md}
+{remotemarkdown:https://github.com/ThomasFinnern/plg_remote_markdown/blob/master/README.md}
 ```
 
 ## Options in the tag

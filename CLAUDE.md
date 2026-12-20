@@ -26,7 +26,7 @@ The fetch-and-render path in `src/src/Extension/Remotemarkdown.php` works — ch
 - `src/` is the installable plugin. Manifest `src/remotemarkdown.xml` maps namespace `Finnern\Plugin\Content\RemoteMarkdown` → `src/src/`.
 - `src/services/provider.php` creates the plugin via DI.
 - `RemoteMarkdown::replaceByRemoteMarkdown()` (on `onContentPrepare`, site client, `com_content.article|featured|category` only) scans `{...}` placeholders,
-  fetches the URL with `file_get_contents`, runs `mdLinks_rel2abs::relativeLinks2absolute($md, $url)`, converts with league/commonmark
+  loads the file with `Helper/RemoteFile` (Joomla `HttpFactory`), runs `mdLinks_rel2abs::relativeLinks2absolute($md, $url)`, converts with league/commonmark
   (converter built by `src/src/Helper/ConverterFactory.php`, a copy of the module's; keep both in step) and substitutes the HTML.
   `src/vendor/` is third party — don't edit.
   Scanning resumes after the inserted HTML so `{` inside generated HTML is not re-processed.
@@ -64,7 +64,7 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 4. [ ] Converter options:
    a. [x] plugin settings in the manifest + language strings, passed to the factory
    b. [x] tag options overriding the settings; fix `extractParameters()` / `extractUrlAndParameter()`; syntax in README
-5. [ ] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
+5. [x] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
        details only in debug mode (replaces `file_get_contents` and the literal `\n` error text).
 6. [ ] Caching with ETag like the module (own cache group `plg_content_remotemarkdown`).
 7. [ ] Relative links (needs B): either finish `mdLinks_rel2abs` (rules below) or add the document-tree listener and drop the string class.
