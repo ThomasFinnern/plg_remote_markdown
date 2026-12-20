@@ -64,6 +64,11 @@
       </fieldset>
       <fieldset name="advanced">
         <field name="timeout" type="number" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_TIMEOUT_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_TIMEOUT_DESC" default="10" min="1" max="60" step="1" filter="integer"/>
+        <field name="cache_enabled" type="radio" layout="joomla.form.field.radio.switcher" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_CACHE_ENABLED_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_CACHE_ENABLED_DESC" default="1" filter="integer">
+          <option value="0">JNO</option>
+          <option value="1">JYES</option>
+        </field>
+        <field name="cache_lifetime" type="number" label="PLG_CONTENT_REMOTEMARKDOWN_FIELD_CACHE_LIFETIME_LABEL" description="PLG_CONTENT_REMOTEMARKDOWN_FIELD_CACHE_LIFETIME_DESC" default="60" min="1" step="1" filter="integer" showon="cache_enabled:1"/>
       </fieldset>
     </fields>
   </config>

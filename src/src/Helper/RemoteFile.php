@@ -17,7 +17,7 @@ use Joomla\Http\HttpFactory;
 // phpcs:enable PSR1.Files.SideEffects
 
 /**
- * Loads a remote markdown file (same checks as mod_remotemarkdown, without cache).
+ * Loads a remote markdown file (same checks as mod_remotemarkdown), optionally conditional with an ETag.
  */
 class RemoteFile
 {
@@ -39,13 +39,18 @@ class RemoteFile
      * A GitHub file page URL is changed to the raw file URL first. The returned 'url' is the URL
      * actually loaded, it is the base for relative links.
      *
+     * With an ETag of a cached version it is sent as If-None-Match; on 304 Not Modified the result
+     * has notModified = true, ok = true and no markdown.
+     *
      * @param   string  $url      URL as written in the tag.
      * @param   int     $timeout  Timeout in seconds (limited to the allowed range).
+     * @param   string  $etag     ETag of the cached version ('' = none).
      *
-     * @return  array{ok: bool, markdown: string, url: string, error: string, detail: string}
-     *          error = language key of the short message, detail = technical detail ('' on success).
+     * @return  array{ok: bool, notModified: bool, markdown: string, url: string, etag: string, error: string, detail: string}
+     *          etag = ETag of the response, error = language key of the short message,
+     *          detail = technical detail ('' on success).
      */
-    public function fetch(string $url, int $timeout): array
+    public function fetch(string $url, int $timeout, string $etag = ''): array
     {
         $url = $this->toRawUrl(trim($url));
 
@@ -54,12 +59,20 @@ class RemoteFile
         }
 
         try {
-            $response = (new HttpFactory())->getHttp()->get($url, [], $this->limitTimeout($timeout));
+            $headers  = $etag === '' ? [] : ['If-None-Match' => $etag];
+            $response = (new HttpFactory())->getHttp()->get($url, $headers, $this->limitTimeout($timeout));
         } catch (\Exception $e) {
             return $this->failure($url, 'REQUEST', $e->getMessage());
         }
 
         $status = $response->getStatusCode();
+
+        if ($status === 304 && $etag !== '') {
+            return [
+                'ok' => true, 'notModified' => true, 'markdown' => '', 'url' => $url,
+                'etag' => $etag, 'error' => '', 'detail' => '',
+            ];
+        }
 
         if ($status !== 200) {
             return $this->failure($url, 'STATUS', 'HTTP ' . $status);
@@ -71,7 +84,10 @@ class RemoteFile
             return $this->failure($url, 'EMPTY', $url);
         }
 
-        return ['ok' => true, 'markdown' => $markdown, 'url' => $url, 'error' => '', 'detail' => ''];
+        return [
+            'ok' => true, 'notModified' => false, 'markdown' => $markdown, 'url' => $url,
+            'etag' => $response->getHeaderLine('ETag'), 'error' => '', 'detail' => '',
+        ];
     }
 
     /**
@@ -129,10 +145,13 @@ class RemoteFile
      * @param   string  $error   Error name, appended to the language key prefix.
      * @param   string  $detail  Technical detail.
      *
-     * @return  array{ok: bool, markdown: string, url: string, error: string, detail: string}
+     * @return  array{ok: bool, notModified: bool, markdown: string, url: string, etag: string, error: string, detail: string}
      */
     private function failure(string $url, string $error, string $detail): array
     {
-        return ['ok' => false, 'markdown' => '', 'url' => $url, 'error' => self::ERROR_PREFIX . $error, 'detail' => $detail];
+        return [
+            'ok' => false, 'notModified' => false, 'markdown' => '', 'url' => $url,
+            'etag' => '', 'error' => self::ERROR_PREFIX . $error, 'detail' => $detail,
+        ];
     }
 }

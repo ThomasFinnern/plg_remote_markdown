@@ -11,6 +11,7 @@ It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of 
 | `services/provider.php` | DI service provider; creates `RemoteMarkdown` and sets the application |
 | `src/Extension/RemoteMarkdown.php` | Plugin class, all Joomla related logic |
 | `src/Extension/mdLinks_rel2abs.php` | Relative → absolute link conversion in Markdown (pure string function, work in progress) |
+| `src/Helper/HtmlCache.php` | Cache of HTML + ETag, own group `plg_content_remotemarkdown`, key = raw URL + host + options |
 | `src/Helper/RemoteFile.php` | Loads the remote file (URL checks, GitHub blob → raw, timeout, status) |
 | `src/Helper/TagOptions.php` | Splits the tag text into URL and converter options (pure PHP) |
 | `src/Helper/ConverterFactory.php` | Builds the league/commonmark converter (copy of the one in mod_remotemarkdown) |
@@ -26,7 +27,9 @@ onContentPrepare
      ├─ only site client, only com_content.article / .featured / .category
      ├─ loop over every "{...}" in $article->text
      │   └─ if content starts with "remotemarkdown:" (case-insensitive)
-     │       ├─ tagToHtml()                  HTML or error message
+     │       ├─ tagToHtml()                  HTML or error message; with cache on:
+     │       │   │                               fresh entry → stored HTML; stale → If-None-Match,
+     │       │   │                               304 → stored HTML; errors never cached (HtmlCache)
      │       │   ├─ TagOptions::parse()          "options>url" or "url"
      │       │   ├─ RemoteFile::fetch()          GitHub blob → raw URL, http(s) only, HttpFactory + timeout,
      │       │   │                               status 200, not empty
@@ -64,5 +67,4 @@ Planned structure: walk the text, split into fenced / non-fenced sections, conve
 - `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
   (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
 - Version mismatch: manifest `0.2.0.2`, changelog `0.2.1`.
-- No caching of the remote file; it is fetched on every page view.
 - No tests exist yet (PHPUnit planned).

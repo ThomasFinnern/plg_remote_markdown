@@ -65,8 +65,14 @@ Raw HTML handling is no option: it is always escaped.
 * Raw HTML inside the Markdown file is escaped (shown as text), unsafe links (javascript: ...) are blocked.
 * Headings are shifted down one level by default (`#` → `<h2>`), as the article title is the `<h1>` (setting Heading Offset).
 
-## Possible Future features:
-* Caching of read files
+## Caching
+
+With the setting Cache on (default), the converted HTML is stored, so the remote file is not
+loaded on every page view. Within the Cache Time (default 60 minutes) the stored HTML is used.
+After it, the remote server is asked whether the file has changed (ETag, If-None-Match); it is
+loaded and converted again only if it has. Error messages are never cached.
+Each URL with its options has its own entry. The cache works independently of the global caching
+setting; clear it in System > Clear Cache, group `plg_content_remotemarkdown`.
 
 ## Third-party libraries
 

@@ -11,6 +11,7 @@
 namespace Finnern\Plugin\Content\RemoteMarkdown\Extension;
 
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\ConverterFactory;
+use Finnern\Plugin\Content\RemoteMarkdown\Helper\HtmlCache;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\RemoteFile;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\TagOptions;
 use Joomla\CMS\Language\Text;
@@ -153,6 +154,11 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     /**
      * Turns the text of one tag (after 'remotemarkdown:') into HTML or into an error message.
      *
+     * With cache on, the HTML is stored together with the ETag of the remote file. Within the
+     * cache time the stored HTML is returned. After it, the server is asked with If-None-Match:
+     * on 304 Not Modified the stored HTML is reused, otherwise the file is converted again.
+     * Error messages are never cached.
+     *
      * @param   string  $tagText  e.g. 'footnotes>https://...' or 'https://...'
      *
      * @return  string  HTML
@@ -161,36 +167,81 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
     {
         [$fileUrl, $tagOptions] = (new TagOptions())->parse($tagText);
 
-        $file = (new RemoteFile())->fetch($fileUrl, (int) $this->params->get('timeout', RemoteFile::TIMEOUT_DEFAULT));
+        $options  = $this->converterOptions($tagOptions);
+        $siteHost = Uri::getInstance()->getHost();
+
+        if (!(bool) $this->params->get('cache_enabled', 1)) {
+            return $this->loadAndConvert($fileUrl, $options, $siteHost, '')['html'];
+        }
+
+        $cache = new HtmlCache((int) $this->params->get('cache_lifetime', HtmlCache::LIFETIME_DEFAULT));
+        $key   = HtmlCache::key((new RemoteFile())->toRawUrl(trim($fileUrl)), $siteHost, $options->toString());
+        $entry = $cache->read($key);
+
+        if ($entry !== null && $cache->isFresh($entry)) {
+            return $entry['html'];
+        }
+
+        $result = $this->loadAndConvert($fileUrl, $options, $siteHost, $entry['etag'] ?? '');
+
+        if ($result['notModified'] && $entry !== null) {
+            $cache->store($key, $entry['html'], $entry['etag']);
+
+            return $entry['html'];
+        }
+
+        if ($result['ok']) {
+            $cache->store($key, $result['html'], $result['etag']);
+        }
+
+        return $result['html'];
+    }
+
+    /**
+     * Loads the remote file and converts it.
+     *
+     * @param   string    $fileUrl   URL as written in the tag.
+     * @param   Registry  $options   Converter options in effect.
+     * @param   string    $siteHost  Host of this Joomla site.
+     * @param   string    $etag      ETag of the cached version ('' = none), sent as If-None-Match.
+     *
+     * @return  array{html: string, ok: bool, etag: string, notModified: bool}
+     *          html = HTML or error message ('' when not modified).
+     */
+    private function loadAndConvert(string $fileUrl, Registry $options, string $siteHost, string $etag): array
+    {
+        $timeout = (int) $this->params->get('timeout', RemoteFile::TIMEOUT_DEFAULT);
+        $file    = (new RemoteFile())->fetch($fileUrl, $timeout, $etag);
+
+        if ($file['notModified']) {
+            return ['html' => '', 'ok' => true, 'etag' => $file['etag'], 'notModified' => true];
+        }
 
         if (!$file['ok']) {
-            return $this->errorHtml($file['error'], $file['detail']);
+            return $this->failure($file['error'], $file['detail']);
         }
 
         // exchange relative links in md file to absolute links (base: the URL actually loaded)
         $markdown = mdLinks_rel2abs::relativeLinks2absolute($file['markdown'], $file['url']);
 
         try {
-            return $this->markdownToHtml($markdown, $tagOptions);
+            $html = (new ConverterFactory())->create($options, $siteHost)->convert($markdown)->getContent();
         } catch (CommonMarkException | ConfigurationExceptionInterface $e) {
-            return $this->errorHtml('PLG_CONTENT_REMOTEMARKDOWN_ERROR_CONVERT', $e->getMessage());
+            return $this->failure('PLG_CONTENT_REMOTEMARKDOWN_ERROR_CONVERT', $e->getMessage());
         }
+
+        return ['html' => $html, 'ok' => true, 'etag' => $file['etag'], 'notModified' => false];
     }
 
     /**
-     * Converts markdown to HTML with league/commonmark.
-     *
-     * Converter options come from the plugin settings, overridden by the options of the tag.
+     * Converter options in effect: plugin settings, overridden by the options of the tag.
      * Raw HTML is always escaped.
      *
-     * @param   string                     $markdown    Markdown text.
      * @param   array<string, int|string>  $tagOptions  Valid options of the tag (see TagOptions).
      *
-     * @return  string  HTML
-     *
-     * @throws  CommonMarkException | ConfigurationExceptionInterface  on conversion errors
+     * @return  Registry
      */
-    private function markdownToHtml(string $markdown, array $tagOptions): string
+    private function converterOptions(array $tagOptions): Registry
     {
         $options = new Registry($this->params->toArray());
 
@@ -200,9 +251,20 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
         $options->set('html_input', self::HTML_INPUT);
 
-        $converter = (new ConverterFactory())->create($options, Uri::getInstance()->getHost());
+        return $options;
+    }
 
-        return $converter->convert($markdown)->getContent();
+    /**
+     * Result of a failed load or conversion: error message, not cacheable.
+     *
+     * @param   string  $languageKey  Language key of the short message.
+     * @param   string  $detail       Technical detail.
+     *
+     * @return  array{html: string, ok: bool, etag: string, notModified: bool}
+     */
+    private function failure(string $languageKey, string $detail): array
+    {
+        return ['html' => $this->errorHtml($languageKey, $detail), 'ok' => false, 'etag' => '', 'notModified' => false];
     }
 
     /**
