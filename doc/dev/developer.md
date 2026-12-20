@@ -13,7 +13,6 @@ It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of 
 | `src/Extension/mdLinks_rel2abs.php` | Relative → absolute link conversion in Markdown (pure string function, work in progress) |
 | `src/Helper/ConverterFactory.php` | Builds the league/commonmark converter (copy of the one in mod_remotemarkdown) |
 | `vendor/` | league/commonmark and dependencies, installed by composer (`composer.json` in the repo root), committed |
-| `src/Parsedown/Parsedown.php` | Former converter (erusev/parsedown), no longer used, to be removed |
 | `language/en-GB/*.ini` | Plugin name and description |
 | `changelog.xml` | Joomla changelog |
 

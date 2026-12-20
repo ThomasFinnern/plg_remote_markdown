@@ -9,8 +9,9 @@ The 'link marker' can be written into any article in the form ```{remotemarkdown
 
 The idea is to create user documentation in Markdown on GitHub and show it on a Joomla website.
 
-The plugin uses the parsedown project https://github.com/erusev/parsedown
-to convert the *.md file (LICENSE file see folder)
+The plugin uses [league/commonmark](https://github.com/thephpleague/commonmark) to convert the *.md file
+(same library as the sister project mod_remotemarkdown). Github flavoured Markdown (tables, task lists,
+strikethrough, autolinks) is supported.
 
 **State: Basic working example** (No fringes)
 
@@ -27,12 +28,26 @@ to convert the *.md file (LICENSE file see folder)
 ```
 ## Attention:
 
-* It won't display Github flavoured Markdown.
-* Following url/file can't be displayed proper
-
-https://raw.githubusercontent.com/RSGallery2/RSGallery2_Project/master/Documentation/RSGallery2_documentation_J3.x.md
+* Raw HTML inside the Markdown file is escaped (shown as text), unsafe links (javascript: ...) are blocked.
+* Headings are shifted down one level (`#` → `<h2>`), as the article title is the `<h1>`.
 
 ## Possible Future features:
 * Caching of read files
 * Parameters also in article reference
 * User parameter prepared for extraction but not for use
+
+## Third-party libraries
+
+Bundled in `src/vendor`, each with its license file:
+
+| Library | License |
+|---|---|
+| [league/commonmark](https://github.com/thephpleague/commonmark) | BSD-3-Clause |
+| [league/config](https://github.com/thephpleague/config) | BSD-3-Clause |
+| [nette/schema](https://github.com/nette/schema), [nette/utils](https://github.com/nette/utils) | BSD-3-Clause or GPL-2.0 or GPL-3.0 |
+| [dflydev/dot-access-data](https://github.com/dflydev/dflydev-dot-access-data) | MIT |
+| [psr/event-dispatcher](https://github.com/php-fig/event-dispatcher) | MIT |
+| [symfony/deprecation-contracts](https://github.com/symfony/deprecation-contracts) | MIT |
+| [symfony/polyfill-php80](https://github.com/symfony/polyfill-php80) | MIT |
+
+All are compatible with the GPL-2.0-or-later license of this plugin.

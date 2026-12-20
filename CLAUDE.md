@@ -28,7 +28,7 @@ The fetch-and-render path in `src/src/Extension/Remotemarkdown.php` works — ch
 - `RemoteMarkdown::replaceByRemoteMarkdown()` (on `onContentPrepare`, site client, `com_content.article|featured|category` only) scans `{...}` placeholders,
   fetches the URL with `file_get_contents`, runs `mdLinks_rel2abs::relativeLinks2absolute($md, $url)`, converts with league/commonmark
   (converter built by `src/src/Helper/ConverterFactory.php`, a copy of the module's; keep both in step) and substitutes the HTML.
-  `src/vendor/` and `src/src/Parsedown/` (unused, removed in step 3) are third party — don't edit.
+  `src/vendor/` is third party — don't edit.
   Scanning resumes after the inserted HTML so `{` inside generated HTML is not re-processed.
 - Filename `Remotemarkdown.php` vs class `RemoteMarkdown`: case differs, which matters for autoloading on case-sensitive hosts.
 - The manifest lists `install.php`, which does not exist yet.
@@ -59,7 +59,7 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
        `composer_install.bat`, `vendor` folder in manifest, `require_once` of `vendor/autoload.php` in `services/provider.php`.
 2. [x] Converter factory: port `ConverterFactory` into the plugin namespace with fixed defaults; replace Parsedown call
        in `replaceByRemoteMarkdown()`; keep the placeholder scan unchanged.
-3. [ ] Remove bundled `src/src/Parsedown/`, update README (Parsedown → commonmark, GFM now supported) and third-party licenses.
+3. [x] Remove bundled `src/src/Parsedown/`, update README (Parsedown → commonmark, GFM now supported) and third-party licenses.
 4. [ ] Plugin parameters in the manifest + language strings, passed to the factory. (needs D)
 5. [ ] Fetch like the module: `HttpFactory`, timeout, status/empty checks, GitHub blob → raw URL, error text via language keys,
        details only in debug mode (replaces `file_get_contents` and the literal `\n` error text).
