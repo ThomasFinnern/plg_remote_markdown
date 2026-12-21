@@ -18,6 +18,8 @@ The fetch-and-render path in `src/src/Extension/RemoteMarkdown.php` works — ch
 - Code style: `.cleanPHP\_phpcs.bat <path>` (Joomla ruleset from a local joomla-cms checkout), auto-fix `_phpcbf.bat`, static analysis `_phpstan.bat <path>`.
   These use the globally installed Composer tools in `%APPDATA%\Composer\vendor\bin` and default to another project's path — always pass this repo's path.
 - Libraries: `.buildPHP\composer_install.bat` (`composer install --no-dev -o` into `src/vendor`, committed). Composer needs PHP on PATH (`e:\wamp64\bin\php\php8.3.19`).
+  After install/update composer runs `.buildPHP/composer_clean_vendor.php`, which removes IDE/git leftovers
+  (`.phpstorm.meta.php`, `.editorconfig`, `.gitignore`, `.gitattributes`) that the JED Checker reports.
 - Syntax check only: `php -l src/src/Extension/<file>.php`.
 - Tests (PHPUnit 12, separate `tests/composer.json`, its `tests/vendor` is not committed and never part of the package;
   never add dev packages to the root `composer.json`, its vendor dir `src/vendor` is shipped):

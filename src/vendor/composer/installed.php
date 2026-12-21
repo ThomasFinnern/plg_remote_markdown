@@ -3,7 +3,7 @@
         'name' => 'finnern/plg_content_remotemarkdown',
         'pretty_version' => 'dev-master',
         'version' => 'dev-master',
-        'reference' => 'e59d761c9cb081b6a03d96a67b4f192ee76a07cd',
+        'reference' => '27df1393eb388fd5734fede0901d77538f9a0f85',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../../',
         'aliases' => array(),
@@ -22,7 +22,7 @@
         'finnern/plg_content_remotemarkdown' => array(
             'pretty_version' => 'dev-master',
             'version' => 'dev-master',
-            'reference' => 'e59d761c9cb081b6a03d96a67b4f192ee76a07cd',
+            'reference' => '27df1393eb388fd5734fede0901d77538f9a0f85',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../../',
             'aliases' => array(),
