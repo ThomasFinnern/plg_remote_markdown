@@ -14,10 +14,10 @@ use Finnern\Plugin\Content\RemoteMarkdown\Helper\ConverterFactory;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\HtmlCache;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\RemoteFile;
 use Finnern\Plugin\Content\RemoteMarkdown\Helper\TagOptions;
+use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Uri\Uri;
-use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Registry\Registry;
 use League\CommonMark\Exception\CommonMarkException;
@@ -50,32 +50,22 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
 
     // ToDo: description above function ....
     // this will be called whenever the onContentPrepare event is triggered
-    public function replaceByRemoteMarkdown(Event $event): void
+    public function replaceByRemoteMarkdown(ContentPrepareEvent $event): void
     {
         /* This function processes the text of an article being presented on the site.
          * It replaces any text of the form "{remotemarkdown:https://...}" where
          * the string between : and } will be used as external url pointing to a
          * markdown file
-         *
-         *
          */
 
-        // The line below restricts the functionality to the site (ie not on api)
-        // You may not want this, so you need to consider this in your own plugins
+        // Restricts to use on site only
         if (!$this->getApplication()->isClient('site'))
         {
             return;
         }
 
-        // ToDo: check manual.joomla.org  -> plugins and change accordingly
-        // use this format to get the arguments for both Joomla 4 and Joomla 5
-        // In Joomla 4 a generic Event is passed
-        // In Joomla 5 a concrete ContentPrepareEvent is passed
-        [$context, $article, $params, $page] = array_values($event->getArguments());
-        //// ToDo: use following (better check manual.joomla.org -> plugins
-        //$context = $event->getArgument('context');
-        //$article = $event->getArgument('article');
-        //$params  = $event->getArgument('params'); // spelling ?
+        $context = $event->getContext();
+        $article = $event->getItem();
 
         // check for allowed content type
         if ($context !== "com_content.article" && $context !== "com_content.featured" && $context !== "com_content.category")
@@ -117,12 +107,6 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
                     // $test = substr($text, $offset);
                 }
             }
-
-// does jump to unintended { xyz... } brackets
-//			if ($offset < $end)
-//			{
-//				$offset = $end;
-//			}
         }
 
         /**
@@ -137,15 +121,6 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
          * }
          * /**/
 
-
-        /**
-         * // if no match found replace it with an error string
-         * if (!$match_found) {
-         * $this->loadLanguage();  // you need to load the plugin's language constants before using them
-         * // (alternatively you can set:  protected $autoloadLanguage = true; and Joomla will load it for you)
-         * $text = substr_replace($text, Text::_('PLG_CONTENT_SHORTCODES_NO_MATCH'), $start, $end - $start + 1);
-         * }
-         * /**/
 
         // now update the article text with the processed text
         $article->text = $text;
