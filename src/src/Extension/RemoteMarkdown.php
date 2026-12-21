@@ -221,11 +221,8 @@ class RemoteMarkdown extends CMSPlugin implements SubscriberInterface
             return $this->failure($file['error'], $file['detail']);
         }
 
-        // exchange relative links in md file to absolute links (base: the URL actually loaded)
-        $markdown = mdLinks_rel2abs::relativeLinks2absolute($file['markdown'], $file['url']);
-
         try {
-            $html = (new ConverterFactory())->create($options, $siteHost)->convert($markdown)->getContent();
+            $html = (new ConverterFactory())->create($options, $siteHost)->convert($file['markdown'])->getContent();
         } catch (CommonMarkException | ConfigurationExceptionInterface $e) {
             return $this->failure('PLG_CONTENT_REMOTEMARKDOWN_ERROR_CONVERT', $e->getMessage());
         }

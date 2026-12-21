@@ -10,7 +10,6 @@ It replaces `{remotemarkdown:https://.../file.md}` in an article by the HTML of 
 | `remotemarkdown.xml` | Manifest: group `content`, element `remotemarkdown`, namespace `Finnern\Plugin\Content\RemoteMarkdown` → `src/` |
 | `services/provider.php` | DI service provider; creates `RemoteMarkdown` and sets the application |
 | `src/Extension/RemoteMarkdown.php` | Plugin class, all Joomla related logic |
-| `src/Extension/mdLinks_rel2abs.php` | Relative → absolute link conversion in Markdown (pure string function, work in progress) |
 | `src/Helper/HtmlCache.php` | Cache of HTML + ETag, own group `plg_content_remotemarkdown`, key = raw URL + host + options |
 | `src/Helper/RemoteFile.php` | Loads the remote file (URL checks, GitHub blob → raw, timeout, status) |
 | `src/Helper/TagOptions.php` | Splits the tag text into URL and converter options (pure PHP) |
@@ -33,7 +32,6 @@ onContentPrepare
      │       │   ├─ TagOptions::parse()          "options>url" or "url"
      │       │   ├─ RemoteFile::fetch()          GitHub blob → raw URL, http(s) only, HttpFactory + timeout,
      │       │   │                               status 200, not empty
-     │       │   ├─ mdLinks_rel2abs::relativeLinks2absolute($md, $loadedUrl)
      │       │   ├─ markdownToHtml($md, $opts)   settings + tag options, html_input forced to escape
      │       │   └─ errorHtml()                  language key, details only in Joomla debug mode
      │       └─ substr_replace placeholder by the HTML
@@ -54,14 +52,7 @@ Optional converter options stand before the URL, separated by `>` (a character n
 `Helper/TagOptions` (pure PHP) splits them (`;` between options, `=` value, bare name = 1) and keeps only
 known names with valid values. `markdownToHtml()` merges: plugin settings → tag options → `html_input=escape` forced.
 
-## mdLinks_rel2abs (current task)
+## Relative links (postponed)
 
-`relativeLinks2absolute(string $content, string $baseUrl): string`
-– pure function, no Joomla, no I/O. Currently returns the input unchanged.
-Requirements and roadmap: see `CLAUDE.md` and `doc/relative_linksInMd.md`.
-Planned structure: walk the text, split into fenced / non-fenced sections, convert links only outside fences.
-
-## Observations (not changed, for later)
-
-- `mdLinks_rel2abs`: `rtrim($baseUrl, '/') . '/'` keeps the filename in the base
-  (`.../docs/a.md/`), contrary to the RFC 3986 rule in `CLAUDE.md` (filename must be dropped).
+Relative links in the Markdown are not converted yet. The unfinished `mdLinks_rel2abs` stub (it returned
+the text unchanged) was removed. Requirements and roadmap: see `CLAUDE.md` (step 7) and `doc/relative_linksInMd.md`.

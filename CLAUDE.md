@@ -33,7 +33,7 @@ The fetch-and-render path in `src/src/Extension/RemoteMarkdown.php` works — ch
 - `src/` is the installable plugin. Manifest `src/remotemarkdown.xml` maps namespace `Finnern\Plugin\Content\RemoteMarkdown` → `src/src/`.
 - `src/services/provider.php` creates the plugin via DI.
 - `RemoteMarkdown::replaceByRemoteMarkdown()` (on `onContentPrepare`, site client, `com_content.article|featured|category` only) scans `{...}` placeholders,
-  loads the file with `Helper/RemoteFile` (Joomla `HttpFactory`), runs `mdLinks_rel2abs::relativeLinks2absolute($md, $url)`, converts with league/commonmark
+  loads the file with `Helper/RemoteFile` (Joomla `HttpFactory`), converts with league/commonmark (relative links are not converted yet, step 7)
   (converter built by `src/src/Helper/ConverterFactory.php`, a copy of the module's; keep both in step) and substitutes the HTML.
   `src/vendor/` is third party — don't edit.
   Scanning resumes after the inserted HTML so `{` inside generated HTML is not re-processed.
@@ -74,7 +74,8 @@ It plans to rewrite relative links in the commonmark document tree (its roadmap 
 6. [x] Caching with ETag like the module (own cache group `plg_content_remotemarkdown`).
 7. [ ] Relative links — **postponed by the owner, do not work on it until asked** (needs B): either finish
        `mdLinks_rel2abs` (rules below) or add a commonmark document-tree listener like the module plans.
-       `mdLinks_rel2abs::relativeLinks2absolute()` is still called but returns the text unchanged.
+       The unfinished stub `src/src/Extension/mdLinks_rel2abs.php` was removed (JED Checker: no GPL header, no `_JEXEC`);
+       the string approach would re-create it (as a helper class with those headers).
 8. [x] Clean-ups from `doc/dev/developer.md`: `Remotemarkdown.php` → `RemoteMarkdown.php`, missing `install.php` in manifest,
        manifest/changelog version mismatch; changelog entries; build.
 9. [x] PHPUnit for the pure parts: `TagOptions`, `ConverterFactory`, URL handling of `RemoteFile` (relative links: with step 7).
